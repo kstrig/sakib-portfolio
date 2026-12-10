@@ -1849,6 +1849,31 @@ button.fb-linkbtn{border:0;cursor:pointer;font-family:inherit}
   letter-spacing:.14em;line-height:1;font-size:clamp(48px,11vw,118px);color:transparent;
   -webkit-text-stroke:1.2px rgba(255,255,255,.36);user-select:none}
 .foot-copy{margin:18px 0 0;font-size:13.5px;font-weight:600;color:rgba(255,255,255,.62)}
+/* visitor counter pill — revealed only when the count loads */
+.foot-visitors{margin:30px auto 0;display:inline-flex;align-items:center;gap:12px;
+  padding:11px 24px 11px 12px;border-radius:99px;color:#fff;
+  background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.04));
+  border:1px solid rgba(245,214,123,.45);
+  box-shadow:0 18px 40px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.18);
+  backdrop-filter:blur(var(--bb10,10px));-webkit-backdrop-filter:blur(var(--bb10,10px));
+  opacity:0;transform:translateY(14px) scale(.97);
+  transition:opacity .7s ease,transform .7s cubic-bezier(.2,1.2,.3,1)}
+.foot-visitors[hidden]{display:none!important}
+.foot-visitors.show{opacity:1;transform:none}
+.foot-visitors .fv-eye{width:38px;height:38px;border-radius:50%;display:grid;
+  place-items:center;flex:none;color:#241b0c;
+  background:linear-gradient(135deg,#ffe9a8,#f5a623);
+  box-shadow:0 8px 20px rgba(245,166,35,.4)}
+.foot-visitors .fv-label{font-weight:700;font-size:15.5px;color:rgba(255,255,255,.88)}
+.foot-visitors .fv-num{font-weight:800;font-size:25px;line-height:1;color:#f5d67b}
+.foot-visitors .fv-dot{width:8px;height:8px;border-radius:50%;flex:none;
+  background:#4ade80;animation:fvPulse 2.2s ease-out infinite}
+@keyframes fvPulse{0%{box-shadow:0 0 0 0 rgba(74,222,128,.55)}
+  70%{box-shadow:0 0 0 9px rgba(74,222,128,0)}
+  100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
+@media(prefers-reduced-motion:reduce){
+  .foot-visitors{transition:none}
+  .foot-visitors .fv-dot{animation:none}}
 
 /* small sound on/off toggle */
 .sfx-toggle{position:fixed;z-index:160;right:16px;
@@ -3006,6 +3031,12 @@ html.fb-webview .bks,html.fb-webview .rate,html.fb-webview .foot{
     <a class="foot-order" href="https://wa.me/8801704081819" target="_blank" rel="noopener">প্রয়োজনে অর্ডার করুন
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>
     </a>
+    <div class="foot-visitors" id="footVisitors" hidden aria-label="মোট ভিজিটর">
+      <span class="fv-eye" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg></span>
+      <span class="fv-label" aria-hidden="true">মোট ভিজিটর</span>
+      <span class="fv-num" id="footVisitorNum" aria-hidden="true">—</span>
+      <span class="fv-dot" aria-hidden="true"></span>
+    </div>
     <div class="foot-giant" aria-hidden="true">SAKIB</div>
     <p class="foot-copy">© <span id="footYear">2026</span> Sakib · সব অধিকার সংরক্ষিত</p>
   </div>
@@ -5710,6 +5741,99 @@ function refresh(force){
     ready=false;inFlight=false;/* offline: local mirror keeps working */
   });
 }
+/* ===== Visitor counter (Firestore: portfolioStats/counter) =====
+   Each browser counts once per day (localStorage date guard);
+   the total shows in the footer pill and the admin dashboard.
+   If the database cannot be reached the pill simply stays
+   hidden — no fake number is ever shown. */
+var VISIT_KEY="sakibVisitDayV1";
+var STATS_DOC="https://firestore.googleapis.com/v1/projects/"+
+  FB_CONFIG.projectId+"/databases/(default)/documents/portfolioStats/counter";
+var BN_DIGITS="০১২৩৪৫৬৭৮৯";
+function bnNum(n){
+  return String(n).replace(/\d/g,function(d){return BN_DIGITS[+d]})}
+function parseVisitorCount(fields){
+  if(!fields)return null;
+  var keys=["count","total","visits","visitors"],i,v;
+  for(i=0;i<keys.length;i++){
+    v=fields[keys[i]];
+    if(v&&v.integerValue!=null)
+      return Math.max(0,parseInt(v.integerValue,10)||0);
+    if(v&&v.doubleValue!=null)
+      return Math.max(0,Math.round(+v.doubleValue)||0);
+  }
+  return null;
+}
+var visitorShown=false;
+function showVisitors(n){
+  if(n==null||isNaN(n))return;
+  window.SakibVisitorCount=n;
+  Array.prototype.forEach.call(
+    document.querySelectorAll(".adm-visitor-num"),function(el){
+      el.textContent=bnNum(n)});
+  var pill=document.getElementById("footVisitors"),
+      num=document.getElementById("footVisitorNum");
+  if(!pill||!num)return;
+  pill.setAttribute("aria-label","মোট ভিজিটর "+bnNum(n)+" জন");
+  if(visitorShown){num.textContent=bnNum(n);return}
+  visitorShown=true;
+  pill.hidden=false;
+  requestAnimationFrame(function(){pill.classList.add("show")});
+  var reduced=window.matchMedia&&
+    matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function countUp(){
+    if(reduced||n<=1){num.textContent=bnNum(n);return}
+    var t0=null,dur=1300;
+    function step(t){
+      if(!t0)t0=t;
+      var p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);
+      num.textContent=bnNum(Math.round(n*e));
+      if(p<1)requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+  if("IntersectionObserver" in window){
+    var io=new IntersectionObserver(function(en){
+      if(en[0].isIntersecting){io.disconnect();countUp()}
+    },{threshold:.4});
+    io.observe(pill);
+  }else countUp();
+}
+function fetchVisitors(){
+  return req(STATS_DOC+"?key="+encodeURIComponent(FB_CONFIG.apiKey))
+    .then(function(j){showVisitors(parseVisitorCount(j.fields))});
+}
+function countVisit(){
+  var today=new Date(),
+      day=today.getFullYear()+"-"+(today.getMonth()+1)+"-"+today.getDate(),
+      seen="";
+  try{seen=localStorage.getItem(VISIT_KEY)||""}catch(e){}
+  if(seen===day){fetchVisitors().catch(function(){});return}
+  req("https://firestore.googleapis.com/v1/projects/"+FB_CONFIG.projectId+
+      "/databases/(default)/documents:commit?key="+
+      encodeURIComponent(FB_CONFIG.apiKey),
+    {method:"POST",headers:{"Content-Type":"application/json"},
+     body:JSON.stringify({writes:[{transform:{
+       document:"projects/"+FB_CONFIG.projectId+
+         "/databases/(default)/documents/portfolioStats/counter",
+       fieldTransforms:[{fieldPath:"count",
+         increment:{integerValue:"1"}}]}}]})})
+  .then(function(j){
+    try{localStorage.setItem(VISIT_KEY,day)}catch(e){}
+    var res=j&&j.writeResults&&j.writeResults[0]&&
+      j.writeResults[0].transformResults&&
+      j.writeResults[0].transformResults[0];
+    var n=res&&res.integerValue!=null?parseInt(res.integerValue,10):null;
+    if(n!=null&&!isNaN(n))showVisitors(n);
+    else fetchVisitors().catch(function(){});
+  })
+  .catch(function(){
+    /* increment refused/offline: try read-only; if that fails
+       too, the pill stays hidden */
+    fetchVisitors().catch(function(){});
+  });
+}
+setTimeout(countVisit,900);
 window.SakibDB={
   upsert:upsert,remove:remove,makeId:makeId,refresh:refresh,
   clearAll:function(ids){(ids||[]).forEach(remove)},
@@ -6367,6 +6491,8 @@ function $(s){return document.querySelector(s)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
   return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function clone(o){return JSON.parse(JSON.stringify(o))}
+function bnNum(n){
+  return String(n).replace(/\d/g,function(d){return "০১২৩৪৫৬৭৮৯"[+d]})}
 function loadCfg(){try{return JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){return null}}
 var saved=loadCfg();
 
@@ -6958,7 +7084,14 @@ function dashboardHTML(){
   }).join("");
   var hiddenSections=Object.keys(state.sections||{}).filter(function(k){
     return state.sections[k]===false}).length;
-  return '<div class="adm-stats">'+cards+"</div>"+
+  var vc=window.SakibVisitorCount;
+  var visitorCard='<div class="adm-stat" style="--c:#16a34a">'+
+    '<span class="chip">'+icon("eye",22)+
+    '</span><span class="num adm-visitor-num">'+
+    (vc!=null?bnNum(vc):"—")+
+    '</span><span class="lbl">মোট ভিজিটর</span>'+
+    '<span class="sub">ওয়েবসাইটে মোট কতজন এসেছে</span></div>';
+  return '<div class="adm-stats">'+visitorCard+cards+"</div>"+
     '<div class="adm-dash-grid">'+
     '<div class="adm-card"><h3>সবকিছু এখান থেকে কন্ট্রোল করুন</h3>'+
     '<p class="hint">প্রতিটা জিনিস কার্ডে দেখা যাবে — দেখুন, এডিট, লুকান, মুছুন, '+
