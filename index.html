@@ -1738,11 +1738,26 @@ a.bk-open-top:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .cmt-text{margin:7px 0 0;font-size:15.5px;line-height:1.68;
   color:rgba(255,255,255,.92);overflow-wrap:anywhere;white-space:pre-wrap}
 .cmt-text.none{color:rgba(255,255,255,.55);font-style:italic}
-.cmt-del{flex:none;align-self:flex-start;padding:7px 13px;border-radius:99px;
+.cmt-own{display:inline-flex;align-items:center;padding:3px 10px;border-radius:99px;
+  font-size:11.5px;font-weight:800;color:#241b0c;
+  background:linear-gradient(135deg,#ffe9a8,#f5a623)}
+.cmt-actions{flex:none;align-self:flex-start;display:flex;flex-direction:column;gap:7px}
+.cmt-edit,.cmt-del{padding:7px 13px;border-radius:99px;
   border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.05);
-  color:rgba(255,255,255,.78);font-weight:700;font-size:12.5px;min-height:34px;
+  color:rgba(255,255,255,.85);font-weight:700;font-size:12.5px;min-height:34px;
+  transition:.25s;white-space:nowrap}
+.cmt-edit:hover{background:#fff;border-color:transparent;color:#07101f}
+.cmt-del:hover,.cmt-del.armed{background:rgba(244,63,94,.9);border-color:transparent;color:#fff}
+.rate-cancel{margin:20px 0 0 10px;display:inline-flex;align-items:center;
+  padding:14px 26px;border-radius:99px;min-height:54px;font-weight:800;font-size:15.5px;
+  border:1.5px solid rgba(255,255,255,.45);background:rgba(255,255,255,.06);color:#fff;
   transition:.25s}
-.cmt-del:hover{background:rgba(244,63,94,.85);border-color:transparent;color:#fff}
+.rate-cancel:hover{background:#fff;color:#07101f}
+.rate-cancel[hidden]{display:none!important}
+@media(max-width:560px){
+  .cmt-edit,.cmt-del{padding:6px 10px;font-size:12px}
+  .rate-cancel{margin-left:0}
+}
 .rate-all-row{position:relative;z-index:2;text-align:center;margin:20px auto 0}
 .rate-all-btn{display:inline-flex;align-items:center;gap:9px;padding:13px 32px;
   border-radius:99px;border:1.5px solid rgba(255,255,255,.45);min-height:50px;
@@ -2860,14 +2875,15 @@ html.doc-hidden *, html.doc-hidden *::before, html.doc-hidden *::after{
     </div>
 
     <form class="rate-card rate-form" id="rateForm" novalidate>
-      <h3>তোমার রেটিং দাও</h3>
-      <p class="hint">রেটিং ও মন্তব্য এই ব্রাউজারেই সেভ থাকে।</p>
+      <h3 id="rateFormTitle">তোমার রেটিং দাও</h3>
+      <p class="hint">তোমার দেওয়া রেটিং শুধু তুমিই এই ব্রাউজার থেকে এডিট বা মুছতে পারবে — অন্য কেউ পারবে না।</p>
       <div class="star-pick" id="starPick" role="radiogroup" aria-label="স্টার বেছে নিন"></div>
       <label for="rateName">তোমার নাম</label>
       <input type="text" id="rateName" maxlength="40" placeholder="নাম লেখো" autocomplete="name">
       <label for="rateText">মন্তব্য</label>
       <textarea id="rateText" rows="3" maxlength="500" placeholder="কেমন লাগলো ওয়েবসাইটটা?"></textarea>
-      <button class="rate-submit" type="submit">রেটিং পাঠাও ✦</button>
+      <button class="rate-submit" id="rateSubmit" type="submit">রেটিং পাঠাও ✦</button>
+      <button class="rate-cancel" id="rateCancel" type="button" hidden>বাতিল</button>
       <p class="rate-msg" id="rateMsg" role="status"></p>
     </form>
   </div>
@@ -5166,8 +5182,10 @@ if("IntersectionObserver" in window){
 
 </script>
 <script>
-/* Rating + comments: the visitor's own entries only, saved in this
-   browser (localStorage) — the list starts honestly empty. */
+/* Rating + comments, saved in this browser (localStorage) — the
+   list starts honestly empty. Ownership: each review carries the
+   poster's private browser token; only that browser sees (and can
+   use) edit/delete on it. Admin (PIN) can edit/hide/delete any. */
 (function(){
 "use strict";
 var form=document.getElementById("rateForm");
@@ -5176,17 +5194,42 @@ var pick=document.getElementById("starPick"),nameEl=document.getElementById("rat
     textEl=document.getElementById("rateText"),msgEl=document.getElementById("rateMsg"),
     listEl=document.getElementById("rateList"),avgEl=document.getElementById("rateAvg"),
     avgStars=document.getElementById("rateAvgStars"),avgMeta=document.getElementById("rateAvgMeta"),
-    distEl=document.getElementById("rateDist");
-var KEY="sakibRatingsV1",BN="০১২৩৪৫৬৭৮৯";
+    distEl=document.getElementById("rateDist"),
+    titleEl=document.getElementById("rateFormTitle"),
+    submitEl=document.getElementById("rateSubmit"),
+    cancelEl=document.getElementById("rateCancel");
+var KEY="sakibRatingsV1",OWNER_KEY="sakibReviewOwnerV1",BN="০১২৩৪৫৬৭৮৯";
+/* Ownership: this browser gets one private owner token. A review
+   carries the token of whoever posted it from this browser, and
+   edit/delete are shown (and allowed) only when the tokens match —
+   so nobody can edit or delete anyone else's review. Reviews with
+   no token (added by Admin, or from before this system) belong to
+   no visitor: only Admin (PIN) can edit/hide/delete those. */
+function makeToken(){
+  try{if(window.crypto&&crypto.randomUUID)return crypto.randomUUID()}catch(err){}
+  return "r"+Date.now().toString(36)+Math.random().toString(36).slice(2,12)+
+    Math.random().toString(36).slice(2,12);
+}
+var ownerToken="";
+try{
+  ownerToken=localStorage.getItem(OWNER_KEY)||"";
+  if(!ownerToken){ownerToken=makeToken();localStorage.setItem(OWNER_KEY,ownerToken)}
+}catch(err){ownerToken=makeToken()}
+function isOwn(e){return !!(e&&e.owner&&ownerToken&&e.owner===ownerToken)}
+var editingId=null;
 function bn(n){return String(n).replace(/\d/g,function(d){return BN[+d]})}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){
   return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
-var entries=[];
-try{
-  var raw=localStorage.getItem(KEY);
-  if(raw){var parsed=JSON.parse(raw);if(Array.isArray(parsed))entries=parsed.filter(function(e){
-    return e&&typeof e.name==="string"&&e.stars>=1&&e.stars<=5})}
-}catch(err){entries=[]}
+function loadEntries(){
+  try{
+    var raw=localStorage.getItem(KEY);
+    if(raw){var parsed=JSON.parse(raw);
+      if(Array.isArray(parsed))return parsed.filter(function(e){
+        return e&&typeof e.name==="string"&&e.stars>=1&&e.stars<=5})}
+  }catch(err){}
+  return [];
+}
+var entries=loadEntries();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(entries))}catch(err){}}
 var chosen=0,starBtns=[];
 for(var i=1;i<=5;i++){
@@ -5220,9 +5263,37 @@ function starsHTML(n){
   var s="";for(var i=1;i<=5;i++)s+=i<=n?"★":'<span class="off">★</span>';return s;
 }
 function dateText(ts){
-  try{return new Date(ts).toLocaleDateString("bn-BD",
-    {day:"numeric",month:"long",year:"numeric"})}catch(err){return ""}
+  if(!ts)return "";
+  try{return new Date(ts).toLocaleString("bn-BD",
+    {day:"numeric",month:"long",year:"numeric",
+     hour:"numeric",minute:"2-digit"})}catch(err){return ""}
 }
+function findOwn(id){
+  entries=loadEntries();
+  for(var i=0;i<entries.length;i++)
+    if(entries[i].id===id&&isOwn(entries[i]))return i;
+  return -1;
+}
+function resetForm(){
+  editingId=null;chosen=0;paintStars(0);textEl.value="";
+  if(titleEl)titleEl.textContent="তোমার রেটিং দাও";
+  if(submitEl)submitEl.textContent="রেটিং পাঠাও ✦";
+  if(cancelEl)cancelEl.hidden=true;
+}
+function startEdit(e){
+  if(!isOwn(e))return;
+  editingId=e.id;chosen=e.stars;paintStars(chosen);
+  nameEl.value=e.name||"";textEl.value=e.text||"";
+  if(titleEl)titleEl.textContent="তোমার রিভিউ এডিট করো";
+  if(submitEl)submitEl.textContent="আপডেট করো ✦";
+  if(cancelEl)cancelEl.hidden=false;
+  msgEl.className="rate-msg";msgEl.textContent="";
+  form.scrollIntoView({behavior:"smooth",block:"center"});
+  if(window.SakibSfx)SakibSfx.tick();
+}
+if(cancelEl)cancelEl.addEventListener("click",function(){
+  resetForm();msgEl.className="rate-msg";msgEl.textContent="";
+});
 var showAllReviews=false;
 var allBtn=document.getElementById("rateAllBtn");
 if(allBtn)allBtn.addEventListener("click",function(){
@@ -5231,6 +5302,7 @@ if(allBtn)allBtn.addEventListener("click",function(){
   if(window.SakibSfx)SakibSfx.tick();
 });
 function render(){
+  entries=loadEntries();
   var visible=entries.map(function(e,idx){return {e:e,idx:idx}})
     .filter(function(x){return !x.e.hidden});
   var total=visible.length;
@@ -5264,7 +5336,7 @@ function render(){
   var ordered=visible.slice().reverse();
   var shown=showAllReviews?ordered:ordered.slice(0,2);
   shown.forEach(function(x,idx){
-    var e=x.e,c=avaColor(e.name);
+    var e=x.e,c=avaColor(e.name),own=isOwn(e);
     var card=document.createElement("article");card.className="cmt";
     card.style.animationDelay=Math.min(idx*0.09,0.54)+"s";
     card.innerHTML=
@@ -5272,16 +5344,44 @@ function render(){
         esc(e.name.trim().charAt(0).toUpperCase()||"✦")+"</div>"+
       '<div class="cmt-body"><div class="cmt-top">'+
         '<span class="cmt-name">'+esc(e.name)+"</span>"+
+        (own?'<span class="cmt-own">তোমার রিভিউ</span>':"")+
         '<span class="cmt-stars" aria-label="'+bn(e.stars)+' স্টার">'+starsHTML(e.stars)+"</span>"+
-        '<span class="cmt-date">'+esc(dateText(e.ts))+"</span></div>"+
+        '<span class="cmt-date">'+esc(dateText(e.ts))+
+          (e.editedAt?" · সম্পাদিত "+esc(dateText(e.editedAt)):"")+"</span></div>"+
         (e.text?'<p class="cmt-text">'+esc(e.text)+"</p>"
                :'<p class="cmt-text none">শুধু রেটিং দিয়েছে</p>')+
       "</div>"+
-      '<button class="cmt-del" type="button" aria-label="এই মন্তব্য মুছে ফেলুন">মুছুন</button>';
-    card.querySelector(".cmt-del").addEventListener("click",function(){
-      entries.splice(x.idx,1);save();render();
-      if(window.SakibSfx)SakibSfx.tick();
-    });
+      (own?'<div class="cmt-actions">'+
+        '<button class="cmt-edit" type="button" aria-label="তোমার রিভিউ এডিট করুন">এডিট</button>'+
+        '<button class="cmt-del" type="button" aria-label="তোমার রিভিউ মুছে ফেলুন">মুছুন</button>'+
+      "</div>":"");
+    if(own){
+      card.querySelector(".cmt-edit").addEventListener("click",function(){
+        var i=findOwn(e.id);
+        if(i>=0)startEdit(entries[i]);else render();
+      });
+      var delBtn=card.querySelector(".cmt-del"),armTimer=null;
+      delBtn.addEventListener("click",function(){
+        if(!delBtn.classList.contains("armed")){
+          delBtn.classList.add("armed");
+          delBtn.textContent="নিশ্চিত মুছুন?";
+          clearTimeout(armTimer);
+          armTimer=setTimeout(function(){
+            delBtn.classList.remove("armed");delBtn.textContent="মুছুন";
+          },3400);
+          return;
+        }
+        clearTimeout(armTimer);
+        var i=findOwn(e.id);
+        if(i<0){render();return}
+        entries.splice(i,1);save();
+        if(editingId===e.id)resetForm();
+        render();
+        msgEl.className="rate-msg ok";
+        msgEl.textContent="তোমার রিভিউ মুছে গেছে।";
+        if(window.SakibSfx)SakibSfx.tick();
+      });
+    }
     listEl.appendChild(card);
   });
 }
@@ -5291,12 +5391,41 @@ form.addEventListener("submit",function(e){
   msgEl.className="rate-msg";
   if(!chosen){msgEl.textContent="আগে স্টার দাও ★";msgEl.classList.add("err");return}
   if(!name){msgEl.textContent="তোমার নামটা লেখো";msgEl.classList.add("err");nameEl.focus();return}
-  entries.push({name:name.slice(0,40),stars:chosen,text:text.slice(0,500),ts:Date.now()});
+  if(editingId){
+    var i=findOwn(editingId);
+    if(i<0){
+      resetForm();render();
+      msgEl.textContent="এই রিভিউটা আর নেই, বা এটা তোমার নয় — অন্যের রিভিউ বদলানো যায় না।";
+      msgEl.classList.add("err");return;
+    }
+    entries[i].name=name.slice(0,40);
+    entries[i].stars=chosen;
+    entries[i].text=text.slice(0,500);
+    entries[i].editedAt=Date.now();
+    save();resetForm();render();
+    msgEl.textContent="তোমার রিভিউ আপডেট হয়েছে ✦";
+    msgEl.classList.add("ok");
+    if(window.SakibSfx)SakibSfx.expand();
+    return;
+  }
+  entries=loadEntries();
+  entries.push({id:makeToken(),owner:ownerToken,
+    name:name.slice(0,40),stars:chosen,text:text.slice(0,500),ts:Date.now()});
   save();render();
   chosen=0;paintStars(0);textEl.value="";
   msgEl.textContent="ধন্যবাদ! তোমার রেটিং যোগ হয়েছে ✦";
   msgEl.classList.add("ok");
   if(window.SakibSfx)SakibSfx.expand();
+});
+/* Admin edits/hides/deletes show here as soon as Admin closes;
+   another tab's change shows via the storage event. */
+window.SakibRatingsRefresh=function(){render()};
+document.addEventListener("click",function(e){
+  if(e.target.closest&&e.target.closest("[data-close-admin]"))
+    setTimeout(render,60);
+});
+window.addEventListener("storage",function(e){
+  if(e.key===KEY||e.key===OWNER_KEY)render();
 });
 render();
 var yr=document.getElementById("footYear");
@@ -6245,7 +6374,10 @@ function ratingsListHTML(){
     return rowHTML({
       thumb:thumbHTML("","round",String(e.name||"★").trim().charAt(0).toUpperCase(),"#d97706"),
       title:(e.name||"নাম নেই")+" · "+"★".repeat(Math.max(1,Math.min(5,e.stars||1))),
-      meta:e.text||"শুধু রেটিং দিয়েছে।",
+      meta:(e.text||"শুধু রেটিং দিয়েছে।")+
+        (e.ts?" · "+new Date(e.ts).toLocaleString("bn-BD",
+          {day:"numeric",month:"long",year:"numeric",
+           hour:"numeric",minute:"2-digit"}):""),
       search:(e.name||"")+" "+(e.text||""),
       hidden:!!e.hidden,
       badges:statusBadges(!!e.hidden),
@@ -6652,6 +6784,9 @@ var TAB_SUB={dashboard:"সবকিছুর হিসাব এক নজর�
   settings:"ইন্ট্রো, ব্যান্ড, সাউন্ড, ফুটার",backup:"এক্সপোর্ট, ইমপোর্ট, রিসেট"};
 function build(){
   if(!panel)return;
+  /* pick up reviews posted since the page loaded (unless one is
+     being edited right now) so Admin always sees every review */
+  if(!editing||editing.kind!=="rating")ratingsState=loadRatings();
   var mainEl=panel.querySelector(".adm-main");
   var mainScroll=mainEl?mainEl.scrollTop:0;
   var sheetEl=panel.querySelector(".adm-sheet");
@@ -6859,6 +6994,7 @@ function saveEditor(){
     item.name=String(item.name||"").trim();
     item.stars=Math.max(1,Math.min(5,parseInt(item.stars,10)||5));
     if(!item.name){toast("নাম লিখুন");return}
+    if(!editing.isNew)item.editedAt=Date.now();
     saveRatings();
   }
   else if(kind==="flink"){
