@@ -422,6 +422,15 @@ footer p{font-size:15.5px}
 .ac-progress{width:min(230px,26vw);height:2.5px;border-radius:99px;
   background:rgba(255,255,255,.32);overflow:hidden}
 .ac-progress i{display:block;height:100%;width:0;background:#fff;border-radius:99px}
+.ac-all{height:50px;padding:0 20px;border-radius:99px;flex:none;
+  display:inline-flex;align-items:center;gap:8px;
+  border:1.5px solid rgba(255,255,255,.55);background:rgba(5,8,16,.3);color:#fff;
+  font-family:"Archivo",sans-serif;font-weight:800;font-size:14px;letter-spacing:.06em;
+  backdrop-filter:blur(var(--bb8,8px));-webkit-backdrop-filter:blur(var(--bb8,8px));transition:.3s}
+.ac-all:hover{background:#fff;color:#07101f}
+.ac-all:active{transform:scale(.94)}
+.ac-all[hidden]{display:none!important}
+.ac-all .all-count{min-width:23px;height:23px;font-size:12px}
 .ac-number{position:absolute;z-index:7;right:clamp(20px,4vw,64px);bottom:38px;
   font-family:"Archivo",sans-serif;font-weight:800;font-size:19px;letter-spacing:.08em;
   text-shadow:0 3px 16px rgba(0,0,0,.6)}
@@ -586,6 +595,7 @@ footer p{font-size:15.5px}
   .ac-card-desc{font-size:9.5px;line-height:1.4;margin-top:3px;-webkit-line-clamp:3}
   .ac-controls{left:16px;transform:none;bottom:13px;gap:9px}
   .ac-arrow{width:34px;height:34px}
+  .ac-all{height:34px;padding:0 13px;font-size:12px}
   .ac-arrow svg{width:16px;height:16px}
   .ac-progress{width:56px}
   .ac-number{right:16px;bottom:18px;font-size:13px}
@@ -2009,6 +2019,25 @@ button.fb-linkbtn{border:0;cursor:pointer;font-family:inherit}
 .adm-badge.hide{background:#fef3c7;color:#92400e}
 .adm-badge.lock{background:#ede9fe;color:#6d28d9}
 .adm-badge.info{background:#e0f2fe;color:#075985}
+.adm-badge.first{background:#dcfce7;color:#166534}
+.adm-badge.allonly{background:#fef3c7;color:#92400e}
+.adm-act.showbtn{background:#dcfce7;border-color:#86efac;color:#166534;font-weight:800}
+.adm-act.showbtn.is-allonly{background:#fef3c7;border-color:#fcd34d;color:#92400e}
+.adm-showchoice{margin-top:16px;padding:14px;border-radius:16px;
+  border:1.5px solid #bae6fd;background:#f0f9ff}
+.adm-showchoice-title{display:block;font-weight:800;font-size:15.5px;color:#075985}
+.adm-showchoice-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:11px}
+#admin .adm-showchoice label{display:flex;align-items:flex-start;gap:10px;margin:0;
+  padding:13px 14px;border-radius:13px;border:1.5px solid #cbd8e6;background:#fff;
+  cursor:pointer;font-weight:700}
+#admin .adm-showchoice label:has(input:checked){border-color:#0284c7;
+  background:#e0f2fe;box-shadow:0 0 0 2px rgba(2,132,199,.25)}
+#admin .adm-showchoice input{width:22px;height:22px;min-height:0;flex:none;
+  margin-top:2px;accent-color:#0284c7}
+.adm-showchoice b{display:block;font-size:15px;line-height:1.35}
+.adm-showchoice small{display:block;margin-top:2px;color:#5b6b80;font-weight:600;
+  font-size:12.5px;line-height:1.5}
+@media(max-width:560px){.adm-showchoice-opts{grid-template-columns:1fr}}
 .adm-actions{display:flex;gap:7px;flex-wrap:wrap;margin-left:auto}
 .adm-act{display:inline-flex;align-items:center;gap:6px;padding:9px 13px;
   border-radius:11px;border:1.5px solid #d5dee9;background:#f4f7fb;color:#24344a;
@@ -2628,6 +2657,8 @@ html.doc-hidden *, html.doc-hidden *::before, html.doc-hidden *::after{
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
     </button>
     <div class="ac-progress" aria-hidden="true"><i id="acProgressFill"></i></div>
+    <button class="ac-all" id="acAllBtn" type="button" hidden
+      aria-expanded="false" aria-label="সব ওয়েবসাইট দেখুন">All<span class="all-count" id="acAllCount">0</span></button>
   </div>
   <div class="ac-number" aria-hidden="true"><span id="acNum">01</span><small> / <span id="acTot">09</span></small></div>
 </section>
@@ -3664,6 +3695,14 @@ if(!sites.length)sites=DEFAULT_SITES.slice();
 var _visibleSites=sites.filter(function(x){return !x.hidden});
 if(_visibleSites.length)sites=_visibleSites;
 window.SakibSitesEffective=sites;
+/* প্রথমে দেখাবে vs All চাপলে দেখাবে: All-only websites stay out of
+   the card rotation until the All pill is pressed */
+var ALL_SITES=sites.slice();
+var FIRST_SITES=ALL_SITES.filter(function(x){return x.showFirst!==false});
+var ONLY_SITES=ALL_SITES.filter(function(x){return x.showFirst===false});
+if(!FIRST_SITES.length){FIRST_SITES=ALL_SITES.slice();ONLY_SITES=[]}
+var sitesExpanded=false;
+sites=FIRST_SITES.slice();
 
 var $=function(s){return document.querySelector(s)};
 var section=$("#works"),bg=$("#acBg"),bgNext=$("#acBgNext"),row=$("#acRow"),
@@ -3988,7 +4027,11 @@ function renderCustomList(){
     del.addEventListener("click",function(){
       custom.splice(i,1);
       saveCustom();
-      sites=DEFAULT_SITES.concat(custom);
+      ALL_SITES=DEFAULT_SITES.concat(custom);
+      FIRST_SITES=ALL_SITES.filter(function(x){return x.showFirst!==false});
+      ONLY_SITES=ALL_SITES.filter(function(x){return x.showFirst===false});
+      sites=sitesExpanded?FIRST_SITES.concat(ONLY_SITES):FIRST_SITES.slice();
+      paintAcAll();
       renderCustomList();
       renderAll(Math.min(cur,sites.length-1));
       toast("ওয়েবসাইট মুছে গেছে");
@@ -4012,7 +4055,11 @@ if(addBtn)addBtn.addEventListener("click",function(){
     c1:color,c2:shade(color,.42)
   });
   saveCustom();
-  sites=DEFAULT_SITES.concat(custom);
+  ALL_SITES=DEFAULT_SITES.concat(custom);
+  FIRST_SITES=ALL_SITES.filter(function(x){return x.showFirst!==false});
+  ONLY_SITES=ALL_SITES.filter(function(x){return x.showFirst===false});
+  sites=sitesExpanded?FIRST_SITES.concat(ONLY_SITES):FIRST_SITES.slice();
+  paintAcAll();
   renderCustomList();
   renderAll(sites.length-1);
   $("#siteName").value="";$("#siteLink").value="";
@@ -4020,6 +4067,33 @@ if(addBtn)addBtn.addEventListener("click",function(){
   toast("ওয়েবসাইট যোগ হয়েছে — কার্ডে দেখা যাবে");
 });
 
+var acAllBtn=$("#acAllBtn");
+function paintAcAll(){
+  if(!acAllBtn)return;
+  acAllBtn.hidden=!ONLY_SITES.length;
+  acAllBtn.setAttribute("aria-expanded",sitesExpanded?"true":"false");
+  acAllBtn.setAttribute("aria-label",sitesExpanded?
+    "কম ওয়েবসাইট দেখুন":"সব ওয়েবসাইট দেখুন");
+  acAllBtn.firstChild.textContent=sitesExpanded?"Less":"All";
+  var c=$("#acAllCount");if(c)c.textContent=String(ALL_SITES.length);
+}
+if(acAllBtn)acAllBtn.addEventListener("click",function(){
+  sitesExpanded=!sitesExpanded;
+  pauseAuto();
+  if(sitesExpanded){
+    sites=FIRST_SITES.concat(ONLY_SITES);
+    paintAcAll();
+    /* jump straight to the first All-only website so the press
+       visibly brings the hidden ones in */
+    renderAll(FIRST_SITES.length);
+  }else{
+    sites=FIRST_SITES.slice();
+    paintAcAll();
+    renderAll(0);
+  }
+  if(window.SakibSfx){try{SakibSfx.tick()}catch(e){}}
+});
+paintAcAll();
 renderAll(0);
 renderCustomList();
 })();
@@ -4080,20 +4154,28 @@ try{
     }
     var _photos=_list.filter(function(src){
         return _hid.indexOf(src)<0;
-      }).map(function(src){
+      }).map(function(src,idx){
         var m=_metaOf[src]||{};
         var di=RING_SRC.indexOf(src);
         return {src:src,pos:di>=0?RING_POS[di]:"50% 30%",
-          title:m.title||"",desc:m.desc||""};
+          title:m.title||"",desc:m.desc||"",idx:idx,
+          showFirst:m.showFirst!==false};
       });
     if(_photos.length>=1){
-      WHEEL=_photos;STRIP=_photos.slice();
+      /* প্রথমে দেখাবে photos ride the ring + strips; All-only
+         photos appear only in the All grid below */
+      var _first=_photos.filter(function(ph){return ph.showFirst});
+      WHEEL=_first.length?_first:_photos;
+      STRIP=WHEEL.slice();
+      window.SakibGalleryAll=_photos;
       window.SakibGalleryEffective=_list.slice();
       window.SakibGalleryHiddenEffective=_hid.slice();
     }
   }
 }catch(e){}
-var ALL=WHEEL;
+var ALL_PHOTOS=window.SakibGalleryAll||
+  WHEEL.map(function(ph,i){ph.idx=i;return ph});
+var ALL=ALL_PHOTOS;
 var $=function(s){return document.querySelector(s)};
 var section=$("#gallery"),wheel=$("#galWheel"),
     numEl=$("#galNum"),totEl=$("#galTot"),marquees=$("#galMarquees");
@@ -4133,7 +4215,7 @@ function lbOpenAt(i){
 }
 function lbClose(){
   if(!lbOpen)return;
-  lbOpen=false;lb.classList.remove("open");ALL=WHEEL;
+  lbOpen=false;lb.classList.remove("open");ALL=ALL_PHOTOS;
   var cap=lb.querySelector(".gal-lb-cap");
   if(cap)cap.firstChild.textContent="Sakib";
   document.body.style.overflow=prevOverflow;
@@ -4174,7 +4256,7 @@ lbStage.addEventListener("pointercancel",function(){lbX=lbY=null});
 var REPEATS=1;
 var RING=[];
 for(var _r=0;_r<REPEATS;_r++)RING_PHOTOS.forEach(function(photo,i){
-  RING.push({photo:photo,idx:i,dup:_r>0});
+  RING.push({photo:photo,idx:photo.idx,ringIdx:i,dup:_r>0});
 });
 var STEP=360/RING.length;
 var previewEl=$("#galPreview"),previewFrame=$("#galPreviewFrame"),
@@ -4188,7 +4270,7 @@ function setPreview(i){
   previewIdx=i;
   previewImg.src=RING[i].photo.src;
   previewImg.style.objectPosition=RING[i].photo.pos;
-  numEl.textContent=("0"+(RING[i].idx+1)).slice(-2);
+  numEl.textContent=("0"+(RING[i].ringIdx+1)).slice(-2);
   if(!reduced){
     previewFrame.classList.remove("swap");void previewFrame.offsetWidth;
     previewFrame.classList.add("swap");
@@ -4204,10 +4286,10 @@ var items=RING.map(function(entry,i){
   var b=document.createElement("button");
   b.type="button";b.className="gal-item";
   if(entry.dup){b.tabIndex=-1;b.setAttribute("aria-hidden","true")}
-  else b.setAttribute("aria-label","Sakib-এর ছবি "+(entry.idx+1)+
+    else b.setAttribute("aria-label","Sakib-এর ছবি "+(entry.ringIdx+1)+
     " — মাঝখানে দেখুন, চাপ দিলে বড় হবে");
   var img=document.createElement("img");
-  img.src=entry.photo.src;img.alt=entry.dup?"":"Sakib-এর ছবি "+(entry.idx+1);
+  img.src=entry.photo.src;img.alt=entry.dup?"":"Sakib-এর ছবি "+(entry.ringIdx+1);
   img.loading="lazy";img.decoding="async";img.draggable=false;
   img.style.objectPosition=entry.photo.pos;
   b.appendChild(img);
@@ -4373,7 +4455,7 @@ function buildStrip(photos,rev,offset){
       b.appendChild(img);
       (function(idx){
         b.addEventListener("click",function(){lbOpenAt(idx)});
-      })(offset+i);
+      })(photo.idx);
       track.appendChild(b);
     });
   }
@@ -4399,7 +4481,7 @@ buildStrip(STRIP.slice(half),true,half);
    All shows EVERY photo together at once in a small gallery grid */
 var galAllGrid=$("#galAllGrid");
 if(galAllGrid){
-  WHEEL.forEach(function(photo,i){
+  ALL_PHOTOS.forEach(function(photo,i){
     var b=document.createElement("button");
     b.type="button";b.className="gal-grid-card";
     b.setAttribute("aria-label","Sakib-এর ছবি "+(i+1)+" — বড় করে দেখুন");
@@ -4415,7 +4497,7 @@ if(galAllGrid){
 var galAllBtn=$("#galAllBtn");
 if(galAllBtn){
   var galAllCount=$("#galAllCount");
-  if(galAllCount)galAllCount.textContent=String(WHEEL.length);
+  if(galAllCount)galAllCount.textContent=String(ALL_PHOTOS.length);
   galAllBtn.addEventListener("click",function(){
     var open=galAllBtn.getAttribute("aria-expanded")==="true";
     var word=galAllBtn.querySelector(".all-word"),
@@ -4454,7 +4536,7 @@ window.SakibGalleryLightbox=function(src,title,desc){
   if(window.SakibSfx)SakibSfx.expand();
   $("#galLbClose").focus({preventScroll:true});
 };
-window.SakibGalleryRestore=function(){ALL=WHEEL};
+window.SakibGalleryRestore=function(){ALL=ALL_PHOTOS};
 
 /* scroll-in + only animate while on screen */
 if("IntersectionObserver" in window){
@@ -4712,6 +4794,21 @@ if(_visiblePlatforms.length)PLATFORMS=_visiblePlatforms;
   });
   PLATFORMS.forEach(function(pl){pl.locked=(pl.locked===true)});
 })();
+/* lock/unlock is ALSO kept in its own tiny key, so it survives even
+   when the big admin config cannot be saved (storage full of
+   uploaded photos/PDF) — that was why a lock press showed a toast
+   but nothing changed */
+try{
+  var _locks=JSON.parse(localStorage.getItem("sakibShelfLocksV1")||"null");
+  if(_locks){
+    BOOKS.forEach(function(b){
+      if(_locks.b&&typeof _locks.b[b.title]==="boolean")
+        b.locked=_locks.b[b.title]});
+    PLATFORMS.forEach(function(pl){
+      if(_locks.p&&typeof _locks.p[pl.name]==="boolean")
+        pl.locked=_locks.p[pl.name]});
+  }
+}catch(e){}
 
 /* saved copies of the old wording are upgraded to the new text;
    pages the admin rewrote themselves are left alone */
@@ -5723,10 +5820,22 @@ function thumbOf(v){
   return id?"https://i.ytimg.com/vi/"+id+"/hqdefault.jpg":"";
 }
 
-/* few first, All reveals the rest (videos + designs share this):
-   up to 4 show at once; All appears only when there are more */
-function limitFor(total,cap){
-  return Math.min(cap,total);
+/* প্রথমে দেখাবে vs All চাপলে দেখাবে (videos + designs):
+   first-marked items show first (up to the section limit of 4),
+   All-only items appear only after All is pressed. Items saved
+   before this choice existed keep the old behaviour: the first
+   four show, the rest wait for All. */
+function orderedFirst(list,cap){
+  var first=[],only=[];
+  list.forEach(function(item,i){
+    var isFirst=item.showFirst===true?true:
+      item.showFirst===false?false:i<cap;
+    (isFirst?first:only).push({item:item,idx:i});
+  });
+  if(!first.length){first=only;only=[]}
+  var ordered=first.concat(only);
+  ordered.forEach(function(e,pos){e.extra=pos>=Math.min(cap,first.length)});
+  return ordered;
 }
 function addAllButton(container,extras,label,total){
   if(!extras.length)return;
@@ -5838,17 +5947,18 @@ if(vidBody){
   }else{
     var grid=document.createElement("div");
     grid.className="show-grid vid-grid";
-    var vidLimit=limitFor(VIDEOS.length,4),vidExtras=[];
-    VIDEOS.forEach(function(v,i){
+    var vidExtras=[],vidExtraN=0;
+    orderedFirst(VIDEOS,4).forEach(function(entry){
+      var v=entry.item,i=entry.idx;
       /* a real link: JS opens the in-site player, and if anything
          ever stops the script the tap still reaches the video */
       var b=document.createElement("a");
       b.href=v.link;b.target="_blank";b.rel="noopener noreferrer";
       b.dataset.idx=String(i);
       b.className="vid-card"+(isShort(v)?" short":"");
-      if(i>=vidLimit){
+      if(entry.extra){
         b.classList.add("is-extra");b.hidden=true;
-        b.style.setProperty("--j",String(i-vidLimit));
+        b.style.setProperty("--j",String(vidExtraN++));
         vidExtras.push(b);
       }
       b.style.setProperty("--i",String(i%6));
@@ -5896,13 +6006,14 @@ if(dsgBody){
   }else{
     var dgrid=document.createElement("div");
     dgrid.className="show-grid dsg-grid";
-    var dsgLimit=limitFor(POSTERS.length,4),dsgExtras=[];
-    POSTERS.forEach(function(p,i){
+    var dsgExtras=[],dsgExtraN=0;
+    orderedFirst(POSTERS,4).forEach(function(entry){
+      var p=entry.item,i=entry.idx;
       var b=document.createElement("button");
       b.type="button";b.className="dsg-card"+(p.tall?" tall":"");
-      if(i>=dsgLimit){
+      if(entry.extra){
         b.classList.add("is-extra");b.hidden=true;
-        b.style.setProperty("--j",String(i-dsgLimit));
+        b.style.setProperty("--j",String(dsgExtraN++));
         dsgExtras.push(b);
       }
       b.style.setProperty("--i",String(i%8));
@@ -6133,6 +6244,51 @@ function normalizeBooks(){
   if(!state.shelf)state.shelf=clone(SHELF_DEF.shelf||{});
 }
 normalizeBooks();
+/* প্রথমে দেখাবে vs All চাপলে দেখাবে — every photo, video, design
+   and website carries the choice; older saved items get the
+   behaviour they already had (gallery/websites: first;
+   videos/designs: first four first, the rest All-only) */
+function normalizeShowFirst(){
+  state.sites.forEach(function(x){
+    if(typeof x.showFirst!=="boolean")x.showFirst=true});
+  state.gallery.forEach(function(src,i){
+    if(!state.galleryMeta[i]||typeof state.galleryMeta[i]!=="object")
+      state.galleryMeta[i]={title:"",desc:""};
+    if(typeof state.galleryMeta[i].showFirst!=="boolean")
+      state.galleryMeta[i].showFirst=true});
+  [["videos"],["posters"]].forEach(function(pair){
+    var seen=0;
+    state[pair[0]].forEach(function(x){
+      if(typeof x.showFirst!=="boolean")
+        x.showFirst=!x.hidden&&seen<4;
+      if(!x.hidden)seen++;
+    });
+  });
+}
+normalizeShowFirst();
+/* lock state from its own tiny key wins over the big config, so a
+   lock press sticks even if the big config could not be saved */
+function loadLocks(){
+  try{return JSON.parse(localStorage.getItem("sakibShelfLocksV1")||"null")}
+  catch(e){return null}
+}
+function applyLockOverrides(){
+  var locks=loadLocks();if(!locks)return;
+  state.books.forEach(function(b){
+    if(locks.b&&typeof locks.b[b.title]==="boolean")
+      b.locked=locks.b[b.title]});
+  state.platforms.forEach(function(pl){
+    if(locks.p&&typeof locks.p[pl.name]==="boolean")
+      pl.locked=locks.p[pl.name]});
+}
+function persistLocks(){
+  var locks={b:{},p:{}};
+  state.books.forEach(function(b){locks.b[b.title]=b.locked!==false});
+  state.platforms.forEach(function(pl){locks.p[pl.name]=pl.locked===true});
+  try{localStorage.setItem("sakibShelfLocksV1",JSON.stringify(locks));
+    return true}catch(e){return false}
+}
+applyLockOverrides();
 
 /* ---------- apply saved settings to the public page ---------- */
 function setFirstText(el,text){
@@ -6233,11 +6389,19 @@ function toast(msg){
   setTimeout(function(){t.classList.remove("show")},2800);
 }
 function persist(silent){
-  normalizeBooks();
+  normalizeBooks();normalizeShowFirst();
+  var savedOk=true;
   try{localStorage.setItem(KEY,JSON.stringify(state))}
-  catch(err){if(!silent)toast("সেভ হয়নি — ছবি/PDF বেশি বড় হতে পারে, PDF লিংক দিয়ে দিন");return false}
-  if(window.SakibShelfApply)try{SakibShelfApply(state)}catch(e){}
-  return true;
+  catch(err){savedOk=false;
+    if(!silent)toast("সেভ হয়নি — ছবি/PDF বেশি বড় হতে পারে, PDF লিংক দিয়ে দিন")}
+  /* the shelf always updates live, even if the big config save
+     failed — lock state is kept in its own tiny key as well */
+  persistLocks();
+  if(window.SakibShelfApply){
+    try{SakibShelfApply(state)}
+    catch(e){if(window.console)console.error("shelf apply",e)}
+  }
+  return savedOk;
 }
 var ICONS={
   grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
@@ -6335,6 +6499,22 @@ function selectField(label,path,value,options){
         (String(value)===String(o[0])?" selected":"")+">"+esc(o[1])+"</option>"
     }).join("")+"</select></div>";
 }
+function showChoiceField(path,value,firstNote,allNote){
+  var first=value!==false;
+  return '<div class="adm-showchoice">'+
+    '<span class="adm-showchoice-title">কোথায় দেখাবে?</span>'+
+    '<div class="adm-showchoice-opts">'+
+    '<label><input type="radio" name="'+path+'" data-path="'+path+
+    '" value="true"'+(first?" checked":"")+'><span>'+
+    "<b>★ প্রথমে দেখাবে</b><small>"+esc(firstNote)+"</small></span></label>"+
+    '<label><input type="radio" name="'+path+'" data-path="'+path+
+    '" value="false"'+(first?"":" checked")+'><span>'+
+    "<b>All চাপলে দেখাবে</b><small>"+esc(allNote)+"</small></span></label>"+
+    "</div></div>";
+}
+function showBadge(showFirst){
+  return showFirst?["★ প্রথমে দেখাবে","first"]:["All চাপলে দেখাবে","allonly"];
+}
 function checkField(label,path,checked){
   return '<label class="adm-check"><input type="checkbox" data-path="'+path+'"'+
     (checked?" checked":"")+"> "+esc(label)+"</label>";
@@ -6366,6 +6546,15 @@ var MOVE_ACT={slide:"slide",site:"site",gal:"gal",video:"video",poster:"poster",
 function actionsHTML(kind,i,hidden,opts){
   opts=opts||{};
   var h='<div class="adm-actions">';
+  if(opts.showFirst!==undefined){
+    h+='<button type="button" class="adm-act showbtn'+
+      (opts.showFirst?"":" is-allonly")+
+      '" data-act="item-showfirst" data-kind="'+kind+'" data-i="'+i+
+      '" aria-pressed="'+(opts.showFirst?"true":"false")+'" title="'+
+      (opts.showFirst?"All চাপলে দেখাবে — এমন করে দিন":
+        "প্রথমেই দেখাবে — এমন করে দিন")+'">'+
+      icon("eye",17)+(opts.showFirst?"All-এ পাঠান":"★ প্রথমে আনুন")+"</button>";
+  }
   if(opts.lock!==undefined){
     h+='<button type="button" class="adm-act lockbtn'+(opts.lock?"":" is-unlocked")+
       '" data-act="item-lock" data-kind="'+kind+'" data-i="'+i+
@@ -6476,11 +6665,15 @@ function sitesListHTML(){
       meta:(s.label||"")+" · "+(s.link||"")+" — "+(s.desc||""),
       search:(s.name||"")+" "+(s.label||"")+" "+(s.link||""),
       hidden:!!s.hidden,
-      badges:statusBadges(!!s.hidden,s.img?[]:[["অটো স্ক্রিনশট","info"]]),
-      actions:actionsHTML("site",i,!!s.hidden)});
+      badges:statusBadges(!!s.hidden,
+        [showBadge(s.showFirst!==false)]
+        .concat(s.img?[]:[["অটো স্ক্রিনশট","info"]])),
+      actions:actionsHTML("site",i,!!s.hidden,
+        {showFirst:s.showFirst!==false})});
   }).join("");
   return listPage("websites",
-    "নাম আর লিংক দিলেই হবে — ছবি না দিলে লিংক থেকে ওয়েবসাইটের স্ক্রিনশট নিজে নিজে আসবে।",
+    "নাম আর লিংক দিলেই হবে — ছবি না দিলে লিংক থেকে ওয়েবসাইটের স্ক্রিনশট নিজে নিজে আসবে। "+
+    "প্রতিটা কার্ডে বেছে দিন: ★ প্রথমে দেখাবে, নাকি All চাপলে দেখাবে।",
     "site-add","নতুন ওয়েবসাইট যোগ করুন",rows||emptyRow("কোনো ওয়েবসাইট নেই।"));
 }
 function galleryListHTML(){
@@ -6493,13 +6686,14 @@ function galleryListHTML(){
       meta:m.desc||"রিং আর চলমান সারিতে দেখা যাবে।",
       search:(m.title||"ছবি")+" "+(m.desc||""),
       hidden:hid,
-      badges:statusBadges(hid),
-      actions:actionsHTML("gal",i,hid)});
+      badges:statusBadges(hid,[showBadge(m.showFirst!==false)]),
+      actions:actionsHTML("gal",i,hid,{showFirst:m.showFirst!==false})});
   }).join("");
   var extra='<label class="adm-upload">'+icon("upload",18)+
     'একসাথে অনেক ছবি<input type="file" id="galFile" accept="image/*" multiple></label>';
   return listPage("gallery",
-    "নতুন ছবি যোগ করলেই সেটা গোল রিংয়ের ভিতরে, নিচের চলমান সারিতে আর All গ্যালারিতে — তিন জায়গাতেই আসবে। "+
+    "প্রতিটা ছবিতে বেছে দিন: ★ প্রথমে দেখাবে (গোল রিং আর নিচের চলমান সারিতে), "+
+    "নাকি All চাপলে দেখাবে (শুধু All গ্যালারিতে)। ছবি যোগ বা এডিটের সময়ও এই অপশন থাকবে। "+
     "ছবির নাম আর বর্ণনা এডিটে লেখা যাবে — বড় ছবির নিচে দেখাবে।",
     "gal-add","নতুন ছবি যোগ করুন",rows||emptyRow("কোনো ছবি নেই।"),extra);
 }
@@ -6511,11 +6705,15 @@ function videosListHTML(){
       meta:(v.link||"")+(v.desc?" — "+v.desc:""),
       search:(v.title||"")+" "+(v.link||""),
       hidden:!!v.hidden,
-      badges:statusBadges(!!v.hidden,v.short?[["Shorts","info"]]:[]),
-      actions:actionsHTML("video",i,!!v.hidden)});
+      badges:statusBadges(!!v.hidden,
+        [showBadge(v.showFirst!==false)]
+        .concat(v.short?[["Shorts","info"]]:[])),
+      actions:actionsHTML("video",i,!!v.hidden,
+        {showFirst:v.showFirst!==false})});
   }).join("");
   return listPage("videos",
-    "প্রথমে ৪টা ভিডিও দেখাবে, বেশি থাকলে All চাপলে বাকিগুলো আসবে। ভিডিওতে চাপ দিলে এই ওয়েবসাইটের ভিতরেই বড় প্লেয়ারে চলবে।",
+    "প্রতিটা ভিডিওতে বেছে দিন: ★ প্রথমে দেখাবে (প্রথম ৪টার মধ্যে), নাকি All চাপলে দেখাবে। "+
+    "ভিডিওতে চাপ দিলে এই ওয়েবসাইটের ভিতরেই বড় প্লেয়ারে চলবে।",
     "video-add","নতুন ভিডিও যোগ করুন",
     rows||emptyRow("এখনো কোনো ভিডিও যোগ করা হয়নি।"));
 }
@@ -6527,13 +6725,17 @@ function postersListHTML(){
       meta:v.desc||"My Design গ্যালারিতে দেখা যাবে, চাপ দিলে বড় হবে।",
       search:(v.title||"")+" "+(v.desc||""),
       hidden:!!v.hidden,
-      badges:statusBadges(!!v.hidden,v.tall?[["খাড়া (Portrait)","info"]]:[]),
-      actions:actionsHTML("poster",i,!!v.hidden)});
+      badges:statusBadges(!!v.hidden,
+        [showBadge(v.showFirst!==false)]
+        .concat(v.tall?[["খাড়া (Portrait)","info"]]:[])),
+      actions:actionsHTML("poster",i,!!v.hidden,
+        {showFirst:v.showFirst!==false})});
   }).join("");
   var extra='<label class="adm-upload">'+icon("upload",18)+
     'একসাথে অনেক ডিজাইন<input type="file" id="posterFiles" accept="image/*" multiple></label>';
   return listPage("designs",
-    "প্রথমে ৪টা ডিজাইন দেখাবে, বেশি থাকলে All চাপলে বাকিগুলো আসবে। নাম ও বর্ণনা এডিটে লেখা যাবে।",
+    "প্রতিটা ডিজাইনে বেছে দিন: ★ প্রথমে দেখাবে (প্রথম ৪টার মধ্যে), নাকি All চাপলে দেখাবে। "+
+    "নাম ও বর্ণনা এডিটে লেখা যাবে।",
     "poster-add","নতুন ডিজাইন যোগ করুন",
     rows||emptyRow("এখনো কোনো থাম্বনেইল/পোস্টার যোগ করা হয়নি।"),extra);
 }
@@ -6725,6 +6927,9 @@ function siteForm(i){
   return previewHTML(shot)+
     '<p class="adm-note" style="margin-top:12px">নাম আর লিংক দিলেই হবে — ছবি না দিলে '+
     "লিংক থেকে ওয়েবসাইটের স্ক্রিনশট নিজে নিজে আসবে।</p>"+
+    showChoiceField("sites."+i+".showFirst",s.showFirst,
+      "কার্ডের সারিতে প্রথম থেকেই থাকবে।",
+      "কার্ডে আসবে না — All চাপলেই আসবে।")+
     '<div class="adm-grid">'+
     field("নাম","sites."+i+".name",s.name)+
     field("লিংক","sites."+i+".link",s.link,"url")+
@@ -6747,6 +6952,9 @@ function siteForm(i){
 function galleryForm(i){
   var src=state.gallery[i],m=state.galleryMeta[i]||{};
   return previewHTML(src,true)+
+    showChoiceField("galleryMeta."+i+".showFirst",m.showFirst,
+      "গোল রিং আর নিচের চলমান সারিতে দেখাবে।",
+      "রিংয়ে আসবে না — শুধু All গ্যালারিতে দেখাবে।")+
     field("ছবির নাম / শিরোনাম","galleryMeta."+i+".title",m.title||"")+
     area("ছবি সম্পর্কে / বর্ণনা (বড় ছবির নিচে দেখাবে)","galleryMeta."+i+".desc",m.desc||"")+
     "<label>ছবির লিংক</label>"+
@@ -6758,6 +6966,9 @@ function galleryForm(i){
 function videoForm(i){
   var v=state.videos[i];
   return previewHTML(v.thumb||ytThumb(v.link))+
+    showChoiceField("videos."+i+".showFirst",v.showFirst,
+      "প্রথম ৪টা ভিডিওর মধ্যে দেখাবে।",
+      "প্রথমে আসবে না — All চাপলেই দেখাবে।")+
     '<div class="adm-grid">'+
     field("ভিডিওর নাম","videos."+i+".title",v.title||"")+
     field("ভিডিও লিংক (YouTube / Facebook)","videos."+i+".link",v.link||"","url")+
@@ -6773,6 +6984,9 @@ function videoForm(i){
 function posterForm(i){
   var v=state.posters[i];
   return previewHTML(v.img,!!v.tall)+
+    showChoiceField("posters."+i+".showFirst",v.showFirst,
+      "প্রথম ৪টা ডিজাইনের মধ্যে দেখাবে।",
+      "প্রথমে আসবে না — All চাপলেই দেখাবে।")+
     '<div class="adm-grid">'+
     field("ডিজাইনের নাম","posters."+i+".title",v.title||"")+
     field("ছবির লিংক","posters."+i+".img",
@@ -7234,6 +7448,30 @@ function saveEditor(){
     if(!String(item.text||"").trim()||!String(item.href||"").trim()){
       toast("লেখা আর লিংক দুটোই দিন");return}
   }
+  if(kind==="site"||kind==="gal"||kind==="video"||kind==="poster"){
+    var curFirst=kind==="gal"?(state.galleryMeta[i]||{}).showFirst!==false
+      :item.showFirst!==false;
+    var othersFirst=0;
+    if(kind==="gal")state.galleryMeta.forEach(function(m,j){
+      if(j!==i&&m&&m.showFirst!==false&&
+        state.galleryHidden.indexOf(state.gallery[j])<0)othersFirst++});
+    else (kind==="site"?state.sites:kind==="video"?state.videos:state.posters)
+      .forEach(function(x,j){
+        if(j!==i&&x&&!x.hidden&&x.showFirst!==false)othersFirst++});
+    if(!curFirst&&othersFirst===0){
+      toast("কমপক্ষে একটা ★ প্রথমে দেখাতেই হবে — এটা প্রথমেই রাখুন");
+      return;
+    }
+    /* a video/design newly chosen as প্রথমে jumps to the front, so
+       it really is inside the first four that show */
+    var wasFirst=editing.snapshot&&
+      (kind==="gal"?(editing.snapshot.meta||{}).showFirst!==false
+        :editing.snapshot.showFirst!==false);
+    if(curFirst&&!wasFirst&&(kind==="video"||kind==="poster")){
+      var arr=kind==="video"?state.videos:state.posters;
+      var moved=arr.splice(i,1)[0];arr.unshift(moved);
+    }
+  }
   if(kind!=="rating"&&!persist())return;
   editing=null;build();
   toast("সেভ হয়েছে — বই/প্ল্যাটফর্ম তাকে এখনই বদলেছে, বাকি বদল “সেভ করে দেখুন” চাপলে দেখাবে");
@@ -7250,23 +7488,28 @@ function addItem(kind){
     i=state.slides.length-1;
   }
   else if(kind==="site"){
-    state.sites.push({name:"New Website",title:"NEW\nWEBSITE",
+    state.sites.push({name:"New Website",title:"NEW\nWEBSITE",showFirst:true,
       label:"ওয়েবসাইট",kicker:"Website",mono:"NW",
       desc:"আমার বানানো নতুন ওয়েবসাইট।",link:"https://",img:"",
       pos:50,c1:"#2563eb",c2:"#1e3a8a"});
     i=state.sites.length-1;
   }
   else if(kind==="gal"){
-    state.gallery.push("");state.galleryMeta.push({title:"",desc:""});
+    state.gallery.push("");
+    state.galleryMeta.push({title:"",desc:"",showFirst:true});
     i=state.gallery.length-1;
   }
   else if(kind==="video"){
     state.videos.push({title:"আমার নতুন ভিডিও",desc:"",link:"https://",
-      thumb:"",short:false});
+      thumb:"",short:false,
+      showFirst:state.videos.filter(function(x){
+        return !x.hidden&&x.showFirst!==false}).length<4});
     i=state.videos.length-1;
   }
   else if(kind==="poster"){
-    state.posters.push({title:"",desc:"",img:""});
+    state.posters.push({title:"",desc:"",img:"",
+      showFirst:state.posters.filter(function(x){
+        return !x.hidden&&x.showFirst!==false}).length<4});
     i=state.posters.length-1;
   }
   else if(kind==="book"){
@@ -7313,6 +7556,7 @@ if(panel){
     }
     if(!t.dataset||!t.dataset.path)return;
     var v=t.type==="checkbox"?t.checked:t.value;
+    if(/\.showFirst$/.test(t.dataset.path))v=t.value==="true";
     if(/\.pct$/.test(t.dataset.path))v=Math.max(0,Math.min(100,parseFloat(v)||0));
     if(/\.photo$/.test(t.dataset.path))v=parseInt(v,10)||1;
     if(t.dataset.scale)v=parseFloat(v)/parseFloat(t.dataset.scale);
@@ -7330,14 +7574,14 @@ if(panel){
       var bi=+t.dataset.bookUnlock;
       if(state.books[bi]){
         state.books[bi].locked=!t.checked;
-        if(persist()){
-          if(editing&&editing.kind==="book")
-            editing.snapshot=clone(state.books);
-          build();
-          toast("“"+state.books[bi].title+"” "+
-            (t.checked?"🔓 আনলক হয়েছে — তাকে এখনই দেখা যাচ্ছে"
-                      :"🔒 লক হয়েছে — তাকে এখনই দেখা যাচ্ছে"));
-        }else{state.books[bi].locked=t.checked;build()}
+        persist(true);persistLocks();
+        if(window.SakibShelfApply)SakibShelfApply(state);
+        if(editing&&editing.kind==="book")
+          editing.snapshot=clone(state.books);
+        build();
+        toast("“"+state.books[bi].title+"” "+
+          (t.checked?"🔓 আনলক হয়েছে — অ্যাডমিন বন্ধ করলেই তাকে দেখা যাবে"
+                    :"🔒 লক হয়েছে — অ্যাডমিন বন্ধ করলেই তাকে দেখা যাবে"));
       }
       return;
     }
@@ -7345,14 +7589,14 @@ if(panel){
       var pli=+t.dataset.platLock;
       if(state.platforms[pli]){
         state.platforms[pli].locked=t.checked;
-        if(persist()){
-          if(editing&&editing.kind==="plat"&&editing.i===pli)
-            editing.snapshot=clone(state.platforms[pli]);
-          build();
-          toast(state.platforms[pli].name+" "+
-            (t.checked?"🔒 লক হয়েছে — তাকে এখনই দেখা যাচ্ছে"
-                      :"🔓 আনলক হয়েছে — তাকে এখনই দেখা যাচ্ছে"));
-        }else{state.platforms[pli].locked=!t.checked;build()}
+        persist(true);persistLocks();
+        if(window.SakibShelfApply)SakibShelfApply(state);
+        if(editing&&editing.kind==="plat"&&editing.i===pli)
+          editing.snapshot=clone(state.platforms[pli]);
+        build();
+        toast(state.platforms[pli].name+" "+
+          (t.checked?"🔒 লক হয়েছে — অ্যাডমিন বন্ধ করলেই তাকে দেখা যাবে"
+                    :"🔓 আনলক হয়েছে — অ্যাডমিন বন্ধ করলেই তাকে দেখা যাবে"));
       }
       return;
     }
@@ -7427,7 +7671,9 @@ if(panel){
     if(t.id==="posterFiles"&&t.files.length){
       Array.prototype.forEach.call(t.files,function(f){
         shrinkImage(f,1100,function(url){
-          if(url){state.posters.push({title:"",desc:"",img:url});
+          if(url){state.posters.push({title:"",desc:"",img:url,
+            showFirst:state.posters.filter(function(x){
+              return !x.hidden&&x.showFirst!==false}).length<4});
             persist(true);build();
             toast("ডিজাইন যোগ হয়েছে — এডিটে নাম ও বর্ণনা দিন")}
         });
@@ -7437,7 +7683,7 @@ if(panel){
       Array.prototype.forEach.call(t.files,function(f){
         shrinkImage(f,900,function(url){
           if(url){state.gallery.push(url);
-            state.galleryMeta.push({title:"",desc:""});
+            state.galleryMeta.push({title:"",desc:"",showFirst:true});
             persist(true);build();
             toast("ছবি যোগ হয়েছে — এডিটে নাম ও বর্ণনা দিন")}
         });
@@ -7456,6 +7702,7 @@ if(panel){
           var data=JSON.parse(reader.result);
           var cfg=data.config||data;
           localStorage.setItem(KEY,JSON.stringify(cfg));
+          try{localStorage.removeItem("sakibShelfLocksV1")}catch(e2){}
           if(Array.isArray(data.ratings))
             localStorage.setItem("sakibRatingsV1",JSON.stringify(data.ratings));
           toast("ব্যাকআপ ফেরত এসেছে — পেজ লোড হচ্ছে");
@@ -7518,15 +7765,40 @@ if(panel){
       if(!lockItem)return;
       if(kind==="book")lockItem.locked=(lockItem.locked===false);
       else lockItem.locked=(lockItem.locked!==true);
-      if(!persist()){
-        if(kind==="book")lockItem.locked=!lockItem.locked;
-        else lockItem.locked=!lockItem.locked;
-        build();return;
-      }
+      /* lock sticks even if the big config save fails: it is kept
+         in its own tiny key and the shelf re-renders right now */
+      persist(true);persistLocks();
+      if(window.SakibShelfApply)SakibShelfApply(state);
       build();
       toast((lockItem.title||lockItem.name||"বই")+
-        (lockItem.locked?" 🔒 লক হয়েছে — তাকে এখনই দেখা যাচ্ছে"
-                        :" 🔓 আনলক হয়েছে — তাকে এখনই দেখা যাচ্ছে"));
+        (lockItem.locked?" 🔒 লক হয়েছে — অ্যাডমিন বন্ধ করলেই তাকে দেখা যাবে"
+                        :" 🔓 আনলক হয়েছে — অ্যাডমিন বন্ধ করলেই তাকে দেখা যাবে"));
+    }
+    else if(act==="item-showfirst"){
+      var sfItem=kind==="gal"?state.galleryMeta[i]:getItem(kind,i);
+      if(!sfItem)return;
+      var nowFirst=sfItem.showFirst!==false;
+      if(nowFirst){
+        var leftFirst=0;
+        if(kind==="gal")state.galleryMeta.forEach(function(m,j){
+          if(j!==i&&m&&m.showFirst!==false&&
+            state.galleryHidden.indexOf(state.gallery[j])<0)leftFirst++});
+        else (kind==="site"?state.sites:kind==="video"?state.videos:state.posters)
+          .forEach(function(x,j){
+            if(j!==i&&x&&!x.hidden&&x.showFirst!==false)leftFirst++});
+        if(leftFirst===0){
+          toast("কমপক্ষে একটা ★ প্রথমে দেখাতেই হবে");return;
+        }
+      }
+      sfItem.showFirst=!nowFirst;
+      if(sfItem.showFirst&&(kind==="video"||kind==="poster")){
+        var sfArr=kind==="video"?state.videos:state.posters;
+        sfArr.splice(i,1);sfArr.unshift(sfItem);
+      }
+      persist(true);build();
+      toast(sfItem.showFirst?
+        "★ প্রথমে দেখাবে — সেভ হয়েছে, উপরে “সেভ করে দেখুন” চাপলেই ওয়েবসাইটে দেখাবে":
+        "All চাপলে দেখাবে — সেভ হয়েছে, উপরে “সেভ করে দেখুন” চাপলেই ওয়েবসাইটে দেখাবে");
     }
     else if(act==="item-hide"){
       var tabOf={slide:"hero",site:"websites",book:"books",plat:"platforms"};
@@ -7674,6 +7946,7 @@ if(panel){
         build();toast("সব রেটিং মুছে গেছে");
       }else{
         try{localStorage.removeItem(KEY);
+          localStorage.removeItem("sakibShelfLocksV1");
           localStorage.removeItem("sakibWorldCaptions5");
           localStorage.removeItem("sakibCustomWebsites1")}catch(err){}
         toast("রিসেট হয়েছে — পেজ লোড হচ্ছে");
