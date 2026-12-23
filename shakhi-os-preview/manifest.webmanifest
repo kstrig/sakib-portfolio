@@ -1,0 +1,19 @@
+{
+  "name": "SHAKHI OS — সব কাজের CRM",
+  "short_name": "SHAKHI OS",
+  "description": "Sakib-এর সব প্রজেক্ট, প্ল্যাটফর্ম, কাজ আর হিসাব এক জায়গায়।",
+  "lang": "bn",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F7F8FC",
+  "theme_color": "#6D5CE7",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "share_target": {
+    "action": "./",
+    "method": "GET",
+    "params": { "title": "title", "text": "text", "url": "url" }
+  }
+}

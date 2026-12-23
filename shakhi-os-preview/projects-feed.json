@@ -1,0 +1,14 @@
+{
+  "_comment": "নীরবের auto-feed: Muse-এ নতুন প্রজেক্ট বানালে এখানে projects/activities যোগ করলেই Boss-এর SHAKHI OS অ্যাপ খুললে অটো merge হবে (id ধরে, Boss-এর edit overwrite হবে না)। Project field: id, name, client, type, status, progress, deadline, budget, paid, live, github, admin, chatNo, aiSource, member, note, star, cover. Activity field: id, text, by, at (ISO), cat (প্রজেক্ট/AI/টাকা/টিম/বিশেষ), projectId.",
+  "projects": [],
+  "activities": [
+    {
+      "id": "feed-welcome-2026-12-23",
+      "text": "⚡ Auto-feed চালু — নীরবের সঙ্গে নতুন প্রজেক্ট বানালে এখানে অটো এসে যাবে",
+      "by": "নীরব",
+      "at": "2026-12-23T17:00:00+06:00",
+      "cat": "বিশেষ",
+      "projectId": "p-shakhi"
+    }
+  ]
+}
