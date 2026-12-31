@@ -5,10 +5,24 @@
 <link rel="canonical" href="https://kstrig.github.io/sakib-portfolio/happy-new-year-2027/">
 <meta property="og:type" content="website"><meta property="og:title" content="শেষ গাড়ি, ২০২৬ — Happy New Year 2027">
 <meta property="og:description" content="বন্ধুদের জন্য সারপ্রাইজ! রাত ১১:৫৫-তে খুলবে — নিজের টিকিট কেটে শেষ গাড়িতে ওঠো।">
-<meta property="og:image" content="https://kstrig.github.io/sakib-portfolio/happy-new-year-2027/preview.svg">
-<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://kstrig.github.io/sakib-portfolio/happy-new-year-2027/preview.svg">
+<meta property="og:image" content="https://kstrig.github.io/sakib-portfolio/happy-new-year-2027/preview.jpg">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://kstrig.github.io/sakib-portfolio/happy-new-year-2027/preview.jpg">
 <meta property="og:url" content="https://kstrig.github.io/sakib-portfolio/happy-new-year-2027/">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
-<style>html,body{margin:0;background:#071c18;height:100dvh}</style></head><body><script>
-(async()=>{try{let ps=await Promise.all(Array.from({length:11},(_,i)=>fetch('part'+i+'.txt').then(r=>{if(!r.ok)throw new Error(i);return r.text()})));document.open();document.write(ps.join(''));document.close();}catch(e){location.reload()}})();
+<style>html,body{margin:0;height:100dvh;background:radial-gradient(ellipse at 50% 38%,#14532d 0%,#0a2e22 45%,#04120d 100%);font-family:"Hind Siliguri",system-ui,sans-serif;color:#F6D58A;overflow:hidden}
+#sp{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+#lamp{width:90px;height:90px;border-radius:50%;background:radial-gradient(circle,#fff6d8 0%,#F6D58A 32%,rgba(229,169,76,.55) 55%,transparent 72%);animation:pl 2s ease-in-out infinite;margin-bottom:18px}
+@keyframes pl{50%{transform:scale(1.18);opacity:.85}}
+h1{margin:0;font-size:clamp(34px,10vw,54px);text-shadow:0 0 34px rgba(229,169,76,.7)}
+p{font-size:17px;color:#ffe9b8;margin:14px 0 6px}
+#tm{display:none;font-size:clamp(58px,18vw,110px);font-weight:700;letter-spacing:.04em;text-shadow:0 0 50px rgba(229,169,76,.8)}
+#bar{width:min(72vw,320px);height:8px;border-radius:99px;background:rgba(246,213,138,.22);margin-top:22px;overflow:hidden}
+#fill{height:100%;width:2%;background:#E5A94C;border-radius:99px;transition:width .3s}
+#pc{font-size:14px;color:rgba(246,213,138,.85);margin-top:10px}</style></head><body>
+<div id="sp"><div id="lamp"></div><h1 id="ttl">শেষ গাড়ি, ২০২৬</h1><div id="tm">০০:০০:০০</div><p id="hint">একটু অপেক্ষা করো… ট্রেন আসছে 🚂<br>এরপর বাতিটা চেপে ধরে রাখবে</p><div id="bar"><div id="fill"></div></div><div id="pc">লোড হচ্ছে…</div></div>
+<script>
+const UNLOCK=Date.parse('2026-12-31T23:55:00+06:00');const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
+let ton=false;try{const q=new URLSearchParams(location.search).get('timer');if(q=='on'||q=='off')localStorage.setItem('lt2026_timer',q);ton=localStorage.getItem('lt2026_timer')=='on'}catch(e){ton=new URLSearchParams(location.search).get('timer')=='on'}
+if(ton&&Date.now()<UNLOCK){document.getElementById('lamp').style.display='none';document.getElementById('ttl').style.display='none';const tm=document.getElementById('tm');tm.style.display='block';document.getElementById('hint').textContent='অপেক্ষা করো… রাত ১১:৫৫-তে খুলবে';const tick=()=>{const ms=Math.max(0,UNLOCK-Date.now()),s=Math.ceil(ms/1000);tm.textContent=bn(String(Math.floor(s/3600)).padStart(2,'0')+':'+String(Math.floor(s%3600/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'))};tick();setInterval(tick,250)}
+(async()=>{try{let done=0;const TOT=8000000;const ps=await Promise.all(Array.from({length:12},(_,i)=>fetch('part'+i+'.txt').then(async r=>{if(!r.ok)throw new Error(i);const t=await r.text();done+=t.length;const pc=Math.min(99,Math.round(done/TOT*100));document.getElementById('fill').style.width=pc+'%';document.getElementById('pc').textContent='লোড হচ্ছে… '+bn(pc)+'%';return t})));document.open();document.write(ps.join(''));document.close()}catch(e){document.getElementById('hint').innerHTML='নেট ধীর… আবার চেষ্টা হচ্ছে';setTimeout(()=>location.reload(),2500)}})();
 </script></body></html>
