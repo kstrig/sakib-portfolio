@@ -278,14 +278,14 @@ body.locked #admBtn{left:auto;right:4px;transform:none;opacity:.28;font-size:10p
 #sigBack:active{transform:scale(.98)}
 #tk .sig{position:absolute;left:20px;bottom:10px;width:118px;max-height:52px;object-fit:contain;transform:rotate(-3deg);opacity:.92}
 </style>
-<style>#admBtn{letter-spacing:.08em!important;z-index:999!important;min-width:84px;min-height:52px;padding:15px 28px!important;font-size:16px!important;color:rgba(246,213,138,.95)!important;background:rgba(4,18,13,.6)!important;border:1px solid rgba(246,213,138,.5)!important;border-radius:99px;pointer-events:auto!important} #adm{z-index:1000!important}</style></head><body>
+<style>#admBtn{letter-spacing:.15em!important;z-index:999!important;min-width:44px;min-height:44px;padding:12px 10px!important;font-size:11px!important;opacity:.35;background:transparent!important;border:none!important;color:#f6d58a!important} #adm{z-index:1000!important}</style></head><body>
 <canvas id="c"></canvas><canvas id="glass"></canvas><div id="v"></div><div class="bar" id="barT"></div><div class="bar" id="barB"></div>
 <div id="ttl"><small>THE LAST TRAIN OF 2026</small><h1>শেষ গাড়ি, ২০২৬</h1></div>
 <div id="cap"></div><div id="cd"></div><input id="nm" autocomplete="off" maxlength="24"><div id="tk"></div><div id="ltr"></div><div id="ph"></div><div id="cr"></div><div id="hint"></div><button id="mu" aria-label="শব্দ বন্ধ করো" aria-pressed="false">♪ শব্দ বন্ধ</button><button id="nx" aria-label="পরের দৃশ্য">›</button><button id="rp" aria-label="আবার শুরু">⟳</button>
 <div id="counter"><div id="ctrWall"><div id="ctrSign"><b>সাকিব রেলওয়ে</b><small>SAKIB RAILWAY · টিকিট কাউন্টার</small></div><div id="ctrWin"><div class="ctrPoster"><b>সময়সূচি</b><i></i></div><div class="ctrClock"></div><div class="ctrShelf"></div><div class="ctrBulb"></div><div class="ctrInDesk"></div><div class="ctrGrill"></div><div class="ctrSlot"><span>শেষ গাড়ি · ২০২৬</span></div><div class="ctrGlass"></div></div><div id="ctrLedge"></div><div id="ctrWallFoot">টিকিট ছাড়া ভ্রমণ নিষেধ · নিজের টিকিট নিজে কাটুন</div></div><button id="ctrGo">✦ আপনার টিকিট কাটুন</button><div id="ctrHint">বাটনে চাপ দিলেই টিকিটের বই খুলবে</div></div>
 <div id="bookWrap"><div id="bookHead">পৃষ্ঠা উল্টিয়ে আপনার টিকিট খুঁজে নিন, তারপর টিকিট কাটুন-এ ক্লিক করুন</div><div id="book" aria-label="টিকিটের বই"></div><div id="bookCtl"><button id="bkPrev" aria-label="আগের পৃষ্ঠা">‹ আগের</button><span id="bkCount"></span><button id="bkNext" aria-label="পরের পৃষ্ঠা">পরের ›</button></div></div>
 <div id="signWrap"><div id="signCard"><i>✦ THE LAST TRAIN — 2026 ✦</i><h3 id="sigName"></h3><p>টিকিটে তোমার সইটা দাও — আঙুল দিয়ে আঁকো</p><canvas id="sigCanvas"></canvas><div id="signCtl"><button id="sigClear">মুছে আবার</button><button id="sigDone">হয়ে গেছে ✓</button></div><button id="sigBack">← ফিরে যান / আবার বেছে নিন</button></div></div>
-<button id="admBtn" aria-label="Admin Panel">Admin Panel</button>
+<button id="admBtn">2026</button>
 <button id="dlBtn">✦ ফেসবুকে পোস্ট করার জন্য ডাউনলোড করুন</button>
 <div id="adm" role="dialog" aria-label="অ্যাডমিন প্যানেল"><div id="admCard">
 <div id="admLogin"><h2>অ্যাডমিন</h2><p class="sub">PIN দাও</p>
